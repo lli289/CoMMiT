@@ -217,8 +217,6 @@ saveRDS(list(params = params, fit = fit, infer = infer), "result.rds")
 
 ## Citation
 
-## Citation
-
 If you use this code, please cite:
 
 Li, L., Ye, C., Randolph, T., Hullar, M., Lampe, J., Neuhouser, M., Raftery, D., & Wang, Y. (2025). CoMMiT: Co-informed inference of microbiome-metabolome interactions via transfer learning. arXiv:2506.24013. 

@@ -11,6 +11,7 @@ The code is organized to match the manuscript implementation: use `alpha = 4` an
 | `Simdata.R` | Simulation functions for generating a target outcome, informative auxiliaries, and optional unrelated auxiliary outcomes. |
 | `CoMMiT.R` | CoMMiT estimation function. |
 | `CoMMiTinfer.R` | CoMMiT inference function. |
+| `ISelect.R` | Auxiliary selection procedure based on microbial correlation and K-fold CoMMiT prediction MSE. |
 
 ## Requirements
 
@@ -29,6 +30,7 @@ library(glmnet)
 source("Simdata.R")
 source("CoMMiT.R")
 source("CoMMiTinfer.R")
+source("ISelect.R")
 ```
 
 If you run scripts from a parent directory, use the folder prefix:
@@ -37,6 +39,7 @@ If you run scripts from a parent directory, use the folder prefix:
 source("Code/Simdata.R")
 source("Code/CoMMiT.R")
 source("Code/CoMMiTinfer.R")
+source("Code/ISelect.R")
 ```
 
 ## Quick Start
@@ -80,6 +83,39 @@ colnames(Y_aux)
 ```
 
 Here, `y1` and `y2` are informative auxiliaries, while `y3` through `y12` are unrelated by construction.
+
+## Select Auxiliary Outcomes
+
+We propose a data-driven procedure to choose an informative auxiliary set from a larger candidate pool. The function `ISelect()` implements that procedure:
+
+```r
+selection <- ISelect(
+  X = X,
+  y0 = y_0,
+  Y_pool = Y_aux,
+  r0 = 0.1,
+  p0 = 0.05,
+  K_folds = 5,
+  seed = 1
+)
+
+selection$selected_names
+selection$mse_cv
+```
+
+The selected auxiliary matrix can then be passed to CoMMiT:
+
+```r
+Y_selected <- Y_aux[, selection$selected_idx, drop = FALSE]
+
+fit <- CoMMiT(
+  X = X,
+  y_0 = y_0,
+  Y_aux = Y_selected
+)
+```
+
+If no candidate passes the screening thresholds, `ISelect()` returns an empty selected set. In that case, loosen `r0` or `p0`, or use external biological knowledge to define the candidate pool.
 
 ## Run CoMMiT Estimation
 
@@ -168,6 +204,7 @@ library(glmnet)
 source("Code/Simdata.R")
 source("Code/CoMMiT.R")
 source("Code/CoMMiTinfer.R")
+source("Code/ISelect.R")
 
 set.seed(2026)
 

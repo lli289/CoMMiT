@@ -1,6 +1,6 @@
 Package: CoMMiT
 Type: Package
-Title: Co-Informed Inference of Microbiome-Metabolome Interactions
+Title: Co-Informed Inference of Microbiome-Metabolome Interactions via Transfer Learning
 Version: 0.1.0
 Authors@R: c(
     person(given = "Leiyue", family = "Li", role = c("aut", "cre"),

@@ -1,0 +1,8 @@
+^README\\.Rmd$
+^\\.github$
+^\\.git$
+^\\.gitignore$
+^\\.DS_Store$
+^\\.Rhistory$
+^R/\\.Rhistory$
+^CoMMiT-manual\\.pdf$

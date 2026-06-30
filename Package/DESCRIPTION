@@ -1,0 +1,22 @@
+Package: CoMMiT
+Type: Package
+Title: Co-Informed Inference of Microbiome-Metabolome Interactions
+Version: 0.1.0
+Authors@R: c(
+    person(given = "Leiyue", family = "Li", role = c("aut", "cre"),
+           email = "leiyueli@stlawu.edu"),
+    person(given = "Yue", family = "Wang", role = "aut",
+           email = "yue.2.wang@cuanschutz.edu")
+    )
+Author: Leiyue Li, Chenglong Ye, Tim Randolph, Meredith Hullar, Johanna Lampe, Marian Neuhouser, Daniel Raftery, Yue Wang
+Maintainer: Leiyue Li <leiyueli@stlawu.edu>
+Description: Simulation, auxiliary selection, estimation, and inference
+    functions. CoMMiT, a within-cohort transfer learning method for microbiome-metabolome interaction analysis.
+License: GPL-2
+Encoding: UTF-8
+RoxygenNote: 7.3.2
+Imports:
+    glmnet,
+    MASS,
+    natural,
+    stats

@@ -4,6 +4,11 @@ This folder contains R code for simulating microbiome-metabolome regression sett
 
 The code is organized to match the manuscript implementation: use `alpha = 4` and `res.debias = TRUE` for the estimator and inference procedure described in the paper.
 
+You can use the code in two ways:
+
+1. Source the standalone R scripts in this folder.
+2. Install the lightweight R package in `Code/Package` from GitHub.
+
 ## Files
 
 | File | Purpose |
@@ -12,13 +17,44 @@ The code is organized to match the manuscript implementation: use `alpha = 4` an
 | `CoMMiT.R` | CoMMiT estimation function. |
 | `CoMMiTinfer.R` | CoMMiT inference function. |
 | `ISelect.R` | Auxiliary selection procedure based on microbial correlation and K-fold CoMMiT prediction MSE. |
+| `Package/` | GitHub-installable R package version of the same functions. |
+
+## Repository Structure
+
+```text
+Code/
+├── CoMMiT.R              # Standalone CoMMiT estimation function
+├── CoMMiTinfer.R         # Standalone CoMMiT inference function
+├── ISelect.R             # Standalone auxiliary selection function
+├── Simdata.R             # Standalone simulation functions
+├── README.md             # This guide
+└── Package/              # R package
+    ├── DESCRIPTION
+    ├── NAMESPACE
+    ├── README.md
+    ├── R/
+    │   ├── commit.R
+    │   ├── commit_infer.R
+    │   ├── iselect.R
+    │   └── simdata.R
+    ├── inst/
+    │   └── doc/
+    │       └── CoMMiT-manual.pdf
+    └── man/
+        ├── CoMMiT-package.Rd
+        ├── CoMMiT.Rd
+        ├── CoMMiT_infer.Rd
+        ├── ISelect.Rd
+        ├── sim_data.Rd
+        └── sim_dataV2.Rd
+```
 
 ## Requirements
 
 Install the required R packages before running the code:
 
 ```r
-install.packages(c("MASS", "glmnet"))
+install.packages(c("MASS", "glmnet", "natural"))
 ```
 
 Then load the package dependencies and source the functions:
@@ -26,6 +62,7 @@ Then load the package dependencies and source the functions:
 ```r
 library(MASS)
 library(glmnet)
+library(natural)
 
 source("Simdata.R")
 source("CoMMiT.R")
@@ -42,6 +79,54 @@ source("Code/CoMMiTinfer.R")
 source("Code/ISelect.R")
 ```
 
+## Install as an R Package
+
+You can also install the package version directly from the `Package` subdirectory:
+
+```r
+install.packages("remotes")
+remotes::install_github("lli289/CoMMiT", subdir = "Package")
+```
+
+or equivalently:
+
+```r
+install.packages("devtools")
+devtools::install_github("lli289/CoMMiT", subdir = "Package")
+```
+
+Then load CoMMiT:
+
+```r
+library(CoMMiT)
+```
+
+After `library(CoMMiT)`, the exported functions are available without `source()`:
+
+```r
+sim_data()
+sim_dataV2()
+ISelect()
+CoMMiT()
+CoMMiT_infer()
+```
+
+Each exported function has a standard R help page:
+
+```r
+?sim_data
+?sim_dataV2
+?ISelect
+?CoMMiT
+?CoMMiT_infer
+```
+
+The package also includes a PDF reference manual:
+
+```text
+Package/inst/doc/CoMMiT-manual.pdf
+```
+
 ## Quick Start
 
 The following example simulates data with two informative auxiliary outcomes and ten unrelated auxiliary outcomes. 
@@ -49,10 +134,12 @@ The following example simulates data with two informative auxiliary outcomes and
 ```r
 library(MASS)
 library(glmnet)
+library(natural)
 
 source("Simdata.R")
 source("CoMMiT.R")
 source("CoMMiTinfer.R")
+source("ISelect.R")
 
 set.seed(1)
 
@@ -116,6 +203,32 @@ fit <- CoMMiT(
 ```
 
 If no candidate passes the screening thresholds, `ISelect()` returns an empty selected set. In that case, loosen `r0` or `p0`, or use external biological knowledge to define the candidate pool.
+
+When using the installed package, the same workflow becomes:
+
+```r
+library(CoMMiT)
+
+dat <- sim_dataV2(
+  n = 100,
+  p = 200,
+  s = 5,
+  rho = 0.3,
+  theta1 = 0.5,
+  theta2 = 0.2,
+  sigma0 = 1,
+  sigma1 = 1,
+  sigma2 = 1,
+  n_uninformative = 10,
+  sigma_uninformative = rep(1, 10)
+)
+
+selection <- ISelect(dat$X, dat$y0, dat$Y_aux, r0 = 0.1, p0 = 0.05)
+Y_selected <- dat$Y_aux[, selection$selected_idx, drop = FALSE]
+
+fit <- CoMMiT(dat$X, dat$y0, Y_selected)
+infer <- CoMMiT_infer(dat$X, dat$y0, Y_selected)
+```
 
 ## Run CoMMiT Estimation
 
@@ -200,6 +313,7 @@ A typical cluster driver script can source the code and run one simulation setti
 ```r
 library(MASS)
 library(glmnet)
+library(natural)
 
 source("Code/Simdata.R")
 source("Code/CoMMiT.R")
@@ -257,4 +371,3 @@ saveRDS(list(params = params, fit = fit, infer = infer), "result.rds")
 If you use this code, please cite:
 
 Li, L., Ye, C., Randolph, T., Hullar, M., Lampe, J., Neuhouser, M., Raftery, D., & Wang, Y. (2025). CoMMiT: Co-informed inference of microbiome-metabolome interactions via transfer learning. arXiv:2506.24013. 
-

@@ -51,16 +51,12 @@ Code/
 │       └── sim_dataV2.Rd
 ├── Replicate/            # Manuscript replication material
 │   ├── BoxplotS4.R
-│   ├── CoMMiT.R
-│   ├── CoMMiTinfer.R
-│   ├── ISelect.R
 │   ├── SimATLMSES4.R
 │   ├── SimCombS4.R
 │   ├── SimInferLDPE_RidgeS4.R
 │   ├── SimInferS4.R
 │   ├── SimInferTransLassoS4.R
-│   ├── SimMSES4.R
-│   └── Simdata.R
+│   └── SimMSES4.R
 ```
 
 ## Requirements

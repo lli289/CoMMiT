@@ -4,10 +4,11 @@ This folder contains R code for simulating microbiome-metabolome regression sett
 
 The code is organized to match the manuscript implementation: use `alpha = 4` and `res.debias = TRUE` for the estimator and inference procedure described in the paper.
 
-You can use the code in two ways:
+You can use the code in three ways:
 
 1. Source the standalone R scripts in this folder.
 2. Install the lightweight R package in `Code/Package` from GitHub.
+3. Run the manuscript replication scripts in `Code/Replicate`.
 
 ## Files
 
@@ -18,6 +19,7 @@ You can use the code in two ways:
 | `CoMMiTinfer.R` | CoMMiT inference function. |
 | `ISelect.R` | Auxiliary selection procedure based on microbial correlation and K-fold CoMMiT prediction MSE. |
 | `Package/` | GitHub-installable R package version of the same functions. |
+| `Replicate/` | Manuscript replication scripts for simulation, auxiliary-selection, and figure. |
 
 ## Repository Structure
 
@@ -28,25 +30,37 @@ Code/
 ├── ISelect.R             # Standalone auxiliary selection function
 ├── Simdata.R             # Standalone simulation functions
 ├── README.md             # This guide
-└── Package/              # R package
-    ├── DESCRIPTION
-    ├── NAMESPACE
-    ├── README.md
-    ├── R/
-    │   ├── commit.R
-    │   ├── commit_infer.R
-    │   ├── iselect.R
-    │   └── simdata.R
-    ├── inst/
-    │   └── doc/
-    │       └── CoMMiT-manual.pdf
-    └── man/
-        ├── CoMMiT-package.Rd
-        ├── CoMMiT.Rd
-        ├── CoMMiT_infer.Rd
-        ├── ISelect.Rd
-        ├── sim_data.Rd
-        └── sim_dataV2.Rd
+├── Package/              # GitHub-installable R package
+│   ├── DESCRIPTION
+│   ├── NAMESPACE
+│   ├── README.md
+│   ├── R/
+│   │   ├── commit.R
+│   │   ├── commit_infer.R
+│   │   ├── iselect.R
+│   │   └── simdata.R
+│   ├── inst/
+│   │   └── doc/
+│   │       └── CoMMiT-manual.pdf
+│   └── man/
+│       ├── CoMMiT-package.Rd
+│       ├── CoMMiT.Rd
+│       ├── CoMMiT_infer.Rd
+│       ├── ISelect.Rd
+│       ├── sim_data.Rd
+│       └── sim_dataV2.Rd
+├── Replicate/            # Manuscript replication material
+│   ├── BoxplotS4.R
+│   ├── CoMMiT.R
+│   ├── CoMMiTinfer.R
+│   ├── ISelect.R
+│   ├── SimATLMSES4.R
+│   ├── SimCombS4.R
+│   ├── SimInferLDPE_RidgeS4.R
+│   ├── SimInferS4.R
+│   ├── SimInferTransLassoS4.R
+│   ├── SimMSES4.R
+│   └── Simdata.R
 ```
 
 ## Requirements
@@ -56,6 +70,14 @@ Install the required R packages before running the code:
 ```r
 install.packages(c("MASS", "glmnet", "natural"))
 ```
+
+Some manuscript replication scripts use additional packages:
+
+```r
+install.packages(c("ggplot2", "gridExtra", "readr", "hdi"))
+```
+
+The competitor simulations may also require packages such as `glmtrans`, depending on which replication script is run.
 
 Then load the package dependencies and source the functions:
 
@@ -306,6 +328,32 @@ p >= (5 + n_uninformative) * s
 ```
 For example, with `n_uninformative = 10` and `s = 5`, use `p >= 75`.
 
+## Manuscript Replication
+
+The folder `Replicate/` contains scripts used to reproduce the manuscript simulation results. These files are intended as replication materials. For routine use, install the package in `Package/` or source the four standalone functions in the main `Code/` folder.
+
+The main replication scripts are:
+
+| Script | Purpose |
+| --- | --- |
+| `Replicate/SimMSES4.R` | Simulation study for prediction MSE of CoMMiT and competing methods. |
+| `Replicate/SimATLMSES4.R` | AngleTL MSE simulation, separated file. |
+| `Replicate/SimInferS4.R` | CoMMiT type-I error and power simulation. |
+| `Replicate/SimInferLDPE_RidgeS4.R` | LDPE and ridge inference comparison. |
+| `Replicate/SimInferTransLassoS4.R` | Trans-Lasso inference comparison. |
+| `Replicate/SimCombS4.R` | Auxiliary-combination experiment with two informative auxiliaries and ten uninformative auxiliaries. |
+| `Replicate/BoxplotS4.R` | Figure-generation script for combining simulation outputs into four panel side-by-side boxplots. |
+
+For example, run these commands from the project root that contains the `Code/` folder. The replication scripts call `setwd("Code")`. Ensure your working directory is set up correctly.
+
+```bash
+Rscript Code/Replicate/SimMSES4.R
+Rscript Code/Replicate/SimInferS4.R
+Rscript Code/Replicate/SimCombS4.R
+```
+
+The replication scripts write CSV outputs to `Results/` and figures to `Plots/`, relative to the working directory used by the script. Ensure the two folders exist before running the scripts.
+
 ## Running on an HPC or Cluster
 
 A typical cluster driver script can source the code and run one simulation setting:
@@ -359,7 +407,7 @@ Set a seed before each simulation:
 set.seed(1)
 ```
 
-For large simulation studies, save the parameters along with the results:
+For large simulation studies, you may want to save the parameters along with the results:
 
 ```r
 params <- list(n = 100, p = 300, s = 5, n_uninformative = 10)

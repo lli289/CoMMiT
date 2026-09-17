@@ -13,10 +13,13 @@
 #       candidates with |rho_hat_j| > r0.
 #   p0: significance threshold for the microbial-correlation test. The
 #       manuscript keeps candidates with p_value_j < p0.
-#   K_folds: number of outer cross-validation folds used to choose the final
-#            number of ranked auxiliaries.
+#   K_folds: number of cross-validation folds used to choose the final number
+#            of ranked auxiliaries.
 #   seed: optional random seed for assigning cross-validation folds. Use this
 #         for reproducible selection results.
+#   cv_rule: rule for choosing the nested-set size. "minimum" reproduces the
+#            manuscript argmin rule. "one_se" chooses the smallest set whose
+#            CV MSE is within one standard error of the minimum.
 #
 # Outputs:
 #   A list containing:
@@ -30,12 +33,16 @@
 #     p_value: p-values for all q microbial-correlation tests.
 #     pval: same as p_value, retained for compatibility with older scripts.
 #     mse_cv: K-fold CV MSE for using the first m ranked auxiliaries.
+#     se_cv: standard error of the fold-specific MSE for each nested set.
+#     m_min: number of auxiliaries minimizing CV MSE.
 #     m_opt: selected number of ranked auxiliaries. NA if no candidates pass.
 #     fold_ids: fold assignment used for cross-validation.
 ISelect <- function(X, y0, Y_pool,
-                    r0 = 0.5, p0 = 0.05,
+                    r0 = 0.2, p0 = 0.05,
                     K_folds = 5,
-                    seed = NULL){
+                    seed = NULL,
+                    cv_rule = c("minimum", "one_se")){
+  cv_rule <- match.arg(cv_rule)
   X <- as.matrix(X)
   y0 <- as.numeric(y0)
   Y_pool <- as.matrix(Y_pool)
@@ -52,9 +59,17 @@ ISelect <- function(X, y0, Y_pool,
   if (q < 1) {
     stop("Y_pool must contain at least one candidate auxiliary outcome.")
   }
-  if (K_folds < 2 || K_folds > n) {
+  if (length(r0) != 1 || !is.finite(r0) || r0 < 0 || r0 >= 1) {
+    stop("r0 must be a single number in [0, 1).")
+  }
+  if (length(p0) != 1 || !is.finite(p0) || p0 <= 0 || p0 > 1) {
+    stop("p0 must be a single number in (0, 1].")
+  }
+  if (length(K_folds) != 1 || K_folds != as.integer(K_folds) ||
+      K_folds < 2 || K_folds > n) {
     stop("K_folds must be at least 2 and no larger than nrow(X).")
   }
+  K_folds <- as.integer(K_folds)
 
   aux_names <- colnames(Y_pool)
   if (is.null(aux_names)) {
@@ -100,7 +115,10 @@ ISelect <- function(X, y0, Y_pool,
       p_value = p_value,
       pval = p_value,
       mse_cv = numeric(0),
+      se_cv = numeric(0),
+      m_min = NA_integer_,
       m_opt = NA_integer_,
+      cv_rule = cv_rule,
       fold_ids = integer(0)
     ))
   }
@@ -125,6 +143,7 @@ ISelect <- function(X, y0, Y_pool,
 
   # Step 4: choose the number of ranked auxiliaries by K-fold prediction MSE.
   mse_cv <- numeric(length(ranked_idx))
+  fold_mse <- matrix(NA_real_, nrow = length(ranked_idx), ncol = K_folds)
 
   for (m in seq_along(ranked_idx)) {
     selected_now <- ranked_idx[seq_len(m)]
@@ -143,12 +162,18 @@ ISelect <- function(X, y0, Y_pool,
       )
 
       sq_err[te] <- (y0[te] - yhat)^2
+      fold_mse[m, k] <- mean(sq_err[te])
     }
 
     mse_cv[m] <- mean(sq_err)
   }
 
-  m_opt <- which.min(mse_cv)
+  se_cv <- apply(fold_mse, 1, stats::sd) / sqrt(K_folds)
+  m_min <- which.min(mse_cv)
+  m_opt <- m_min
+  if (cv_rule == "one_se") {
+    m_opt <- min(which(mse_cv <= mse_cv[m_min] + se_cv[m_min]))
+  }
   selected_idx <- ranked_idx[seq_len(m_opt)]
 
   list(
@@ -161,7 +186,10 @@ ISelect <- function(X, y0, Y_pool,
     p_value = p_value,
     pval = p_value,
     mse_cv = mse_cv,
+    se_cv = se_cv,
+    m_min = m_min,
     m_opt = m_opt,
+    cv_rule = cv_rule,
     fold_ids = fold_ids
   )
 }

@@ -1,8 +1,16 @@
-# CoMMiT Co-informed inference of microbiome-metabolome interactions via transfer learning
+# CoMMiT: Co-informed inference of microbiome-metabolome interactions via transfer learning
 
-This folder contains R code for simulating microbiome-metabolome regression settings and running CoMMiT, a co-informed transfer learning method for estimating and testing microbiome-metabolome associations.
+R package for CoMMiT and Replication code for paper. 
 
-The code is organized to match the manuscript implementation: use `alpha = 4` and `res.debias = TRUE` for the estimator and inference procedure described in the paper.
+Use `alpha = 4` and `res.debias = TRUE` for the estimator and inference procedure described in the paper.
+
+## Data Availability
+
+The participant-level CARB data are not publicly available and are not included
+in this repository. The public code therefore contains the main CoMMiT
+functions, package documentation, and examples and replication scripts based on
+simulated data. No real-data files or participant-level analysis scripts are
+required to run the examples below.
 
 You can use the code in three ways:
 
@@ -198,10 +206,11 @@ selection <- ISelect(
   X = X,
   y0 = y_0,
   Y_pool = Y_aux,
-  r0 = 0.1,
+  r0 = 0.2,
   p0 = 0.05,
   K_folds = 5,
-  seed = 1
+  seed = 1,
+  cv_rule = "minimum"
 )
 
 selection$selected_names
@@ -222,6 +231,10 @@ fit <- CoMMiT(
 
 If no candidate passes the screening thresholds, `ISelect()` returns an empty selected set. In that case, loosen `r0` or `p0`, or use external biological knowledge to define the candidate pool.
 
+The manuscript uses `cv_rule = "minimum"`, which selects the nested auxiliary
+set with the smallest cross-validated MSE. The optional `cv_rule = "one_se"`
+selects the smallest set whose MSE is within one standard error of the minimum.
+
 When using the installed package, the same workflow becomes:
 
 ```r
@@ -241,7 +254,11 @@ dat <- sim_dataV2(
   sigma_uninformative = rep(1, 10)
 )
 
-selection <- ISelect(dat$X, dat$y0, dat$Y_aux, r0 = 0.1, p0 = 0.05)
+selection <- ISelect(
+  dat$X, dat$y0, dat$Y_aux,
+  r0 = 0.2, p0 = 0.05,
+  cv_rule = "minimum"
+)
 Y_selected <- dat$Y_aux[, selection$selected_idx, drop = FALSE]
 
 fit <- CoMMiT(dat$X, dat$y0, Y_selected)
@@ -395,15 +412,11 @@ Run the script with:
 Rscript run_simulation.R
 ```
 
-## Reproducibility Tips
+## Reproducibility 
 
-Set a seed before each simulation:
+1. Set a seed before each simulation.
 
-```r
-set.seed(1)
-```
-
-For large simulation studies, you may want to save the parameters along with the results:
+2. For large simulation studies, you may want to save the parameters along with the results:
 
 ```r
 params <- list(n = 100, p = 300, s = 5, n_uninformative = 10)

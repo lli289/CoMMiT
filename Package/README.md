@@ -2,6 +2,10 @@
 
 R package version of the CoMMiT code. 
 
+The participant-level CARB data and real-data analysis scripts are not included
+because those data are not publicly available. The package documentation and
+example below use simulated data.
+
 ## Install From GitHub
 
 You can install the package with:
@@ -49,10 +53,11 @@ selection <- ISelect(
   X = dat$X,
   y0 = dat$y0,
   Y_pool = dat$Y_aux,
-  r0 = 0.1,
+  r0 = 0.2,
   p0 = 0.05,
   K_folds = 5,
-  seed = 1
+  seed = 1,
+  cv_rule = "minimum"
 )
 
 Y_selected <- dat$Y_aux[, selection$selected_idx, drop = FALSE]
